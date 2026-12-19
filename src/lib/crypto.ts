@@ -74,7 +74,7 @@ export function resolveEncryptionKey(
  * Output format: `ivHex:authTagHex:ciphertextHex`
  */
 export function encryptToken(plainToken: string, keyOverride?: string): string {
-  if (typeof plainToken !== "string" || plainToken.length === 0) {
+  if (typeof plainToken !== "string" || plainToken.trim().length === 0) {
     throw new Error("Token to encrypt must be a non-empty string.");
   }
 

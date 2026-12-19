@@ -34,3 +34,7 @@ secrets/
 # TypeScript
 *.tsbuildinfo
 next-env.d.ts
+
+# Local execution plan
+plan.md
+PLAN.md

@@ -390,6 +390,13 @@ export function calculateServerForecast(
   server: CapacityServerInput,
   policy: CapacityPolicyInput,
 ): ServerForecastResult {
+  if (!server.hostEntityId || server.hostEntityId.trim().length === 0) {
+    throw new CapacityValidationError("Server hostEntityId must not be empty.");
+  }
+  if (!server.hostname || server.hostname.trim().length === 0) {
+    throw new CapacityValidationError("Server hostname must not be empty.");
+  }
+
   assertValidForecastYears(policy.forecastYears);
   assertValidTargetPct(policy.cpuTargetPct, "cpuTargetPct");
   assertValidTargetPct(policy.ramTargetPct, "ramTargetPct");

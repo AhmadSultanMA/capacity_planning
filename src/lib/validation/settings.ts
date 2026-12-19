@@ -31,6 +31,12 @@ export function normalizeDynatraceBaseUrl(rawUrl: string): string {
     throw new Error("Dynatrace Base URL must use https://.");
   }
 
+  if (parsed.username || parsed.password) {
+    throw new Error(
+      "Dynatrace Base URL must not contain embedded credentials.",
+    );
+  }
+
   if (parsed.search || parsed.hash) {
     throw new Error(
       "Dynatrace Base URL must not include query parameters or hash fragments.",

@@ -11,11 +11,17 @@ export function cleanFloat(value: number): number {
 }
 
 /**
- * Formats/rounds a numeric capacity figure to a fixed number of display decimals (default 2).
+ * Formats/rounds a numeric capacity figure to a fixed number of display decimals (default 2)
+ * using scale-independent exponential rounding.
  */
 export function roundToDecimals(value: number, decimals = 2): number {
-  const factor = Math.pow(10, decimals);
-  const rounded = Math.round((value + Number.EPSILON) * factor) / factor;
+  if (!Number.isFinite(value)) {
+    return value;
+  }
+  const sign = value < 0 ? -1 : 1;
+  const abs = Math.abs(value);
+  const rounded =
+    sign * Number(`${Math.round(Number(`${abs}e${decimals}`))}e-${decimals}`);
   return Object.is(rounded, -0) ? 0 : rounded;
 }
 

@@ -434,6 +434,30 @@ describe("Post-Release Capacity Forecast Engine (src/lib/capacity/engine.ts)", (
       ).toThrow(CapacityValidationError);
 
       expect(() =>
+        calculateServerForecast(
+          {
+            hostEntityId: "   ",
+            hostname: "app-01",
+            tierRole: "APP",
+            installedCpuCores: 4,
+            installedRamGb: 8,
+            cpuAvgPct: 20,
+            cpuPeakPct: 40,
+            ramAvgPct: 20,
+            ramPeakPct: 40,
+            computeGrowthPct: 10,
+            storageGrowthPct: 10,
+          },
+          {
+            forecastYears: 3,
+            cpuTargetPct: 80,
+            ramTargetPct: 80,
+            storageTargetPct: 70,
+          },
+        ),
+      ).toThrow(CapacityValidationError);
+
+      expect(() =>
         calculateProjectForecast({
           forecastYears: 3,
           cpuTargetPct: 80,
