@@ -619,31 +619,51 @@ export function ProjectWizard({ mode, projectId }: ProjectWizardProps) {
         </div>
 
         {/* 3-Step Indicator */}
-        <ol className="flex items-center gap-2 text-xs font-medium">
-          {[
-            { num: 1, label: "Metadata & Policy" },
-            { num: 2, label: "Select Hosts" },
-            { num: 3, label: "Server Criteria" },
-          ].map((item) => {
+        <ol className="flex flex-wrap items-center gap-2 text-xs font-medium">
+          {(
+            [
+              { num: 1 as const, label: "Metadata & Policy" },
+              { num: 2 as const, label: "Select Hosts" },
+              { num: 3 as const, label: "Server Criteria" },
+            ] as const
+          ).map((item) => {
             const isCurrent = step === item.num;
             const isDone = step > item.num;
+            const canJump =
+              item.num === 1 ||
+              (item.num === 2 &&
+                Boolean(metadata.name.trim()) &&
+                Boolean(metadata.ownerUnit.trim())) ||
+              (item.num === 3 &&
+                servers.length > 0 &&
+                Boolean(metadata.name.trim()) &&
+                Boolean(metadata.ownerUnit.trim()));
+
             return (
-              <li
-                key={item.num}
-                className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 ${
-                  isCurrent
-                    ? "border-teal-700 bg-teal-700 text-white"
-                    : isDone
-                      ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                      : "border-slate-200 bg-white text-slate-500"
-                }`}
-              >
-                {isDone ? (
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                ) : (
-                  <span className="tabular-nums">{item.num}.</span>
-                )}
-                <span>{item.label}</span>
+              <li key={item.num}>
+                <button
+                  type="button"
+                  disabled={!canJump}
+                  onClick={() => {
+                    if (canJump) setStep(item.num);
+                  }}
+                  className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 transition-colors ${
+                    isCurrent
+                      ? "border-teal-700 bg-teal-700 text-white"
+                      : isDone
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
+                        : canJump
+                          ? "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                          : "border-slate-200 bg-white text-slate-400 cursor-not-allowed"
+                  }`}
+                >
+                  {isDone ? (
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                  ) : (
+                    <span className="tabular-nums">{item.num}.</span>
+                  )}
+                  <span>{item.label}</span>
+                </button>
               </li>
             );
           })}

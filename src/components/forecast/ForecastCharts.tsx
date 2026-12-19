@@ -18,6 +18,7 @@ import type { ServerForecastResult } from "@/lib/capacity/types";
 interface ForecastChartsProps {
   servers: ServerForecastResult[];
   forecastYears: number;
+  storageTargetPct: number;
 }
 
 interface ChartPoint {
@@ -29,6 +30,7 @@ interface ChartPoint {
 export function ForecastCharts({
   servers,
   forecastYears,
+  storageTargetPct,
 }: ForecastChartsProps) {
   const [selectedHostId, setSelectedHostId] = useState<string>(
     servers[0]?.hostEntityId ?? "",
@@ -92,7 +94,7 @@ export function ForecastCharts({
     ];
 
     const storageTarget =
-      activeServer.storageItems[0]?.targetPct ?? 70;
+      activeServer.storageItems[0]?.targetPct ?? storageTargetPct;
     const storageData: ChartPoint[] = [
       {
         label: "Current",
@@ -113,7 +115,7 @@ export function ForecastCharts({
     ];
 
     return { cpu: cpuData, ram: ramData, storage: storageData };
-  }, [activeServer, forecastYears]);
+  }, [activeServer, forecastYears, storageTargetPct]);
 
   if (!activeServer) {
     return null;
@@ -170,7 +172,16 @@ export function ForecastCharts({
               >
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                 <XAxis dataKey="label" tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 11 }} />
+                <YAxis
+                  tick={{ fontSize: 11 }}
+                  domain={[
+                    0,
+                    (dataMax: number) =>
+                      Math.ceil(
+                        Math.max(dataMax, activeServer.cpu.installed) * 1.15,
+                      ),
+                  ]}
+                />
                 <Tooltip />
                 <Legend wrapperStyle={{ fontSize: "11px" }} />
                 <Bar
@@ -220,7 +231,16 @@ export function ForecastCharts({
               >
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                 <XAxis dataKey="label" tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 11 }} />
+                <YAxis
+                  tick={{ fontSize: 11 }}
+                  domain={[
+                    0,
+                    (dataMax: number) =>
+                      Math.ceil(
+                        Math.max(dataMax, activeServer.ram.installed) * 1.15,
+                      ),
+                  ]}
+                />
                 <Tooltip />
                 <Legend wrapperStyle={{ fontSize: "11px" }} />
                 <Bar
@@ -270,7 +290,20 @@ export function ForecastCharts({
               >
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                 <XAxis dataKey="label" tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 11 }} />
+                <YAxis
+                  tick={{ fontSize: 11 }}
+                  domain={[
+                    0,
+                    (dataMax: number) =>
+                      Math.ceil(
+                        Math.max(
+                          dataMax,
+                          activeServer.storageSummary.installedGb,
+                          1,
+                        ) * 1.15,
+                      ),
+                  ]}
+                />
                 <Tooltip />
                 <Legend wrapperStyle={{ fontSize: "11px" }} />
                 <Bar

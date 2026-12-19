@@ -333,6 +333,7 @@ export default function ProjectDetailPage() {
           <ForecastCharts
             servers={forecast.servers}
             forecastYears={project.forecastYears}
+            storageTargetPct={forecast.policy.storageTargetPct}
           />
 
           <ForecastTable
