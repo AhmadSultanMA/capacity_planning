@@ -73,6 +73,7 @@ interface DynatraceMetricResultEntry {
 }
 
 interface DynatraceMetricsQueryResponse {
+  nextPageKey?: string;
   result?: DynatraceMetricResultEntry[];
 }
 
@@ -459,18 +460,34 @@ export class DynatraceProvider implements TelemetryProvider {
     ].join(",");
 
     const entitiesPath = `/api/v2/entities?entitySelector=${encodeURIComponent(entityIdSelector)}&fields=${encodeURIComponent(HOST_ENTITY_FIELDS)}&pageSize=100`;
-    const metricsPath = `/api/v2/metrics/query?metricSelector=${encodeURIComponent(metricSelector)}&from=${encodeURIComponent(`now-${request.lookbackDays}d`)}&resolution=Inf&entitySelector=${encodeURIComponent(entityIdSelector)}`;
+    const initialMetricsPath = `/api/v2/metrics/query?metricSelector=${encodeURIComponent(metricSelector)}&from=${encodeURIComponent(`now-${request.lookbackDays}d`)}&resolution=Inf&entitySelector=${encodeURIComponent(entityIdSelector)}`;
 
-    const [entitiesPayload, metricsPayload] = await Promise.all([
+    const [entitiesPayload, firstMetricsPage] = await Promise.all([
       this.#requestJson<DynatraceEntitiesResponse>(
         entitiesPath,
         "selected host entities",
       ),
       this.#requestJson<DynatraceMetricsQueryResponse>(
-        metricsPath,
+        initialMetricsPath,
         "host telemetry metrics",
       ),
     ]);
+
+    const allMetricResults: DynatraceMetricResultEntry[] = [
+      ...(firstMetricsPage.result ?? []),
+    ];
+    let metricsNextPageKey = firstMetricsPage.nextPageKey;
+    let metricsPageCount = 1;
+
+    while (metricsNextPageKey && metricsPageCount < MAX_ENTITY_PAGES) {
+      const nextPage = await this.#requestJson<DynatraceMetricsQueryResponse>(
+        `/api/v2/metrics/query?nextPageKey=${encodeURIComponent(metricsNextPageKey)}`,
+        "host telemetry metrics (next page)",
+      );
+      allMetricResults.push(...(nextPage.result ?? []));
+      metricsNextPageKey = nextPage.nextPageKey;
+      metricsPageCount += 1;
+    }
 
     const hostSummaryById = new Map<string, TelemetryHostSummary>();
     for (const rawEntity of entitiesPayload.entities ?? []) {
@@ -508,7 +525,7 @@ export class DynatraceProvider implements TelemetryProvider {
       return existing;
     };
 
-    for (const metricResult of metricsPayload.result ?? []) {
+    for (const metricResult of allMetricResults) {
       const metricId = metricResult.metricId ?? "";
       for (const series of metricResult.data ?? []) {
         const scalar = extractFirstFiniteScalar(series.values);

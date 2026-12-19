@@ -131,12 +131,28 @@ export async function POST(_request: Request, context: RouteContext) {
         }
       }
 
-      return tx.project.update({
+      if (refreshedServerCount > 0) {
+        return tx.project.update({
+          where: { id },
+          data: {
+            dataSource: envelope.dataSource,
+            telemetryFetchedAt: new Date(envelope.fetchedAt),
+          },
+          include: {
+            servers: {
+              include: {
+                storageItems: {
+                  orderBy: { createdAt: "asc" },
+                },
+              },
+              orderBy: { createdAt: "asc" },
+            },
+          },
+        });
+      }
+
+      return tx.project.findUniqueOrThrow({
         where: { id },
-        data: {
-          dataSource: envelope.dataSource,
-          telemetryFetchedAt: new Date(envelope.fetchedAt),
-        },
         include: {
           servers: {
             include: {

@@ -30,7 +30,11 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error: "Validation failed.",
-        issues: parsed.error.issues,
+        issues: parsed.error.issues.map((issue) => ({
+          path: issue.path,
+          code: issue.code,
+          message: issue.message,
+        })),
       },
       { status: 400 },
     );

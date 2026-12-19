@@ -404,6 +404,8 @@ describe("Telemetry Providers & Fallback Factory (Batch 2.1)", () => {
       expect(resTimeout.ok).toBe(false);
       expect(resTimeout.errorCode).toBe("TIMEOUT");
       expect(JSON.stringify(resTimeout)).not.toContain(SECRET_DT_TOKEN);
+      expect(JSON.stringify(dtTimeout)).not.toContain(SECRET_DT_TOKEN);
+      expect(Object.keys(dtTimeout)).not.toContain("apiToken");
     });
   });
 

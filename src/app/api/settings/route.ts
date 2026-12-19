@@ -8,6 +8,8 @@ export const dynamic = "force-dynamic";
 
 interface SafeSettingsResponse {
   providerMode: "DEMO" | "DYNATRACE";
+  effectiveDataSource: "DEMO" | "DYNATRACE";
+  fallbackReason: string | null;
   dynatraceBaseUrl: string | null;
   hasApiToken: boolean;
   tokenHint: string | null;
@@ -33,10 +35,23 @@ function serializeSetting(
     defaultStorageTargetPct: number;
   } | null,
 ): SafeSettingsResponse {
+  const providerMode = setting?.providerMode ?? "DEMO";
+  const dynatraceBaseUrl = setting?.dynatraceBaseUrl ?? null;
+  const hasApiToken = Boolean(setting?.encryptedApiToken);
+  const isLiveReady =
+    providerMode === "DYNATRACE" && Boolean(dynatraceBaseUrl) && hasApiToken;
+
+  const fallbackReason =
+    providerMode === "DYNATRACE" && !isLiveReady
+      ? "Dynatrace mode is selected, but Base URL or API Token is incomplete. Operating in Demo Mode."
+      : null;
+
   return {
-    providerMode: setting?.providerMode ?? "DEMO",
-    dynatraceBaseUrl: setting?.dynatraceBaseUrl ?? null,
-    hasApiToken: Boolean(setting?.encryptedApiToken),
+    providerMode,
+    effectiveDataSource: isLiveReady ? "DYNATRACE" : "DEMO",
+    fallbackReason,
+    dynatraceBaseUrl,
+    hasApiToken,
     tokenHint: setting?.tokenHint ?? null,
     lastTestedAt: setting?.lastTestedAt
       ? setting.lastTestedAt.toISOString()
@@ -79,13 +94,21 @@ export async function PUT(request: Request) {
     return NextResponse.json(
       {
         error: "Validation failed.",
-        issues: parsed.error.issues,
+        issues: parsed.error.issues.map((issue) => ({
+          path: issue.path,
+          code: issue.code,
+          message: issue.message,
+        })),
       },
       { status: 400 },
     );
   }
 
   const input = parsed.data;
+  const hasExplicitBaseUrl =
+    typeof body === "object" &&
+    body !== null &&
+    Object.prototype.hasOwnProperty.call(body, "dynatraceBaseUrl");
 
   try {
     const existing = await prisma.integrationSetting.findUnique({
@@ -114,10 +137,9 @@ export async function PUT(request: Request) {
       credentialsChanged = true;
     }
 
-    const nextBaseUrl =
-      input.dynatraceBaseUrl !== undefined
-        ? input.dynatraceBaseUrl
-        : (existing?.dynatraceBaseUrl ?? null);
+    const nextBaseUrl = hasExplicitBaseUrl
+      ? input.dynatraceBaseUrl
+      : (existing?.dynatraceBaseUrl ?? null);
 
     if (nextBaseUrl !== (existing?.dynatraceBaseUrl ?? null)) {
       credentialsChanged = true;
