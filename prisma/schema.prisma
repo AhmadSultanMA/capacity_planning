@@ -1,0 +1,139 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ProviderMode {
+  DEMO
+  DYNATRACE
+}
+
+enum ConnectionTestStatus {
+  UNCONFIGURED
+  CONNECTED
+  FAILED
+}
+
+enum PeakMetricMode {
+  MAX
+  P95
+}
+
+enum DataSource {
+  DEMO
+  DYNATRACE
+}
+
+enum TierRole {
+  APP
+  BACKEND
+  DATABASE
+  CUSTOM
+}
+
+enum StorageSource {
+  DYNATRACE_DISK
+  DEMO_DISK
+  MANUAL_LOGICAL
+}
+
+enum StorageCategory {
+  OS_MOUNT
+  DB_DATA
+  DOCUMENT
+  AUDIT
+  LOG
+  BACKUP
+  OTHER
+}
+
+model IntegrationSetting {
+  id                      String               @id @default("default")
+  providerMode            ProviderMode         @default(DEMO)
+  dynatraceBaseUrl        String?
+  encryptedApiToken       String?
+  tokenHint               String?
+  lastTestedAt            DateTime?
+  lastTestStatus          ConnectionTestStatus @default(UNCONFIGURED)
+  lastTestMessage         String?
+  defaultCpuTargetPct     Float                @default(80)
+  defaultRamTargetPct     Float                @default(80)
+  defaultStorageTargetPct Float                @default(70)
+  createdAt               DateTime             @default(now())
+  updatedAt               DateTime             @updatedAt
+}
+
+model Project {
+  id                 String          @id @default(cuid())
+  name               String
+  ownerUnit          String
+  picAsp             String?
+  picIog             String?
+  picIdg             String?
+  picUser            String?
+  forecastYears      Int             @default(3)
+  lookbackDays       Int             @default(30)
+  peakMetricMode     PeakMetricMode  @default(MAX)
+  dataSource         DataSource      @default(DEMO)
+  telemetryFetchedAt DateTime?
+  cpuTargetPct       Float           @default(80)
+  ramTargetPct       Float           @default(80)
+  storageTargetPct   Float           @default(70)
+  notes              String?
+  servers            ProjectServer[]
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+}
+
+model ProjectServer {
+  id                     String              @id @default(cuid())
+  projectId              String
+  project                Project             @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  hostEntityId           String
+  hostname               String
+  osType                 String?
+  tierRole               TierRole
+  customTierLabel        String?
+  installedCpuCores      Float
+  installedRamGb         Float
+  cpuAvgPct              Float
+  cpuPeakPct             Float
+  ramAvgPct              Float
+  ramPeakPct             Float
+  computeGrowthPct       Float               @default(20)
+  storageGrowthPct       Float               @default(20)
+  retentionYears         Int?
+  hasScheduler           Boolean             @default(false)
+  schedulerName          String?
+  schedulerSchedule      String?
+  schedulerAlreadyInPeak Boolean             @default(false)
+  schedulerCpuCores      Float               @default(0)
+  schedulerRamGb         Float               @default(0)
+  storageItems           ServerStorageItem[]
+  createdAt              DateTime            @default(now())
+  updatedAt              DateTime            @updatedAt
+
+  @@index([projectId])
+}
+
+model ServerStorageItem {
+  id             String          @id @default(cuid())
+  serverId       String
+  server         ProjectServer   @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  source         StorageSource
+  category       StorageCategory
+  label          String
+  installedGb    Float
+  usedAvgPct     Float
+  usedPeakPct    Float
+  growthPct      Float           @default(20)
+  retentionYears Int?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@index([serverId])
+}
