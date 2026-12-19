@@ -3,14 +3,10 @@
 import {
   ArrowLeft,
   CheckCircle2,
-  Loader2,
-  Save,
-  Server,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { DataSourceBadge } from "@/components/layout/DataSourceBadge";
 import type {
   SuggestedTierRole,
   TelemetryDataSource,
@@ -22,6 +18,7 @@ import {
   type SelectedHostTierConfig,
 } from "./HostPickerStep";
 import { ProjectMetadataStep } from "./ProjectMetadataStep";
+import { ServerCriteriaStep } from "./ServerCriteriaStep";
 
 export interface WizardStorageItemDraft {
   localKey: string;
@@ -679,112 +676,23 @@ export function ProjectWizard({ mode, projectId }: ProjectWizardProps) {
       )}
 
       {step === 3 && (
-        <div className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <Server className="h-4 w-4 text-teal-700" />
-                <h2 className="text-base font-semibold text-slate-900">
-                  3. Telemetry Snapshot Preview ({servers.length}{" "}
-                  {servers.length === 1 ? "Server" : "Servers"})
-                </h2>
-                <DataSourceBadge dataSource={dataSource} size="sm" />
-              </div>
-              {fallbackReason && (
-                <p className="text-xs text-amber-800">{fallbackReason}</p>
-              )}
-            </div>
-          </div>
-
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
-            <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-                <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  <tr>
-                    <th className="px-4 py-3">Hostname &amp; Tier</th>
-                    <th className="px-4 py-3">Installed CPU / RAM</th>
-                    <th className="px-4 py-3">CPU Avg / Peak</th>
-                    <th className="px-4 py-3">RAM Avg / Peak</th>
-                    <th className="px-4 py-3">Disks</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 tabular-nums">
-                  {servers.map((server) => (
-                    <tr key={server.hostEntityId}>
-                      <td className="px-4 py-3">
-                        <div className="font-semibold text-slate-900">
-                          {server.hostname}
-                        </div>
-                        <div className="text-xs text-slate-500">
-                          {server.tierRole}
-                          {server.customTierLabel
-                            ? ` (${server.customTierLabel})`
-                            : ""}{" "}
-                          · {server.osType ?? "UNKNOWN"}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 text-slate-700">
-                        {server.installedCpuCores} Cores /{" "}
-                        {server.installedRamGb} GB
-                      </td>
-                      <td className="px-4 py-3 text-slate-700">
-                        {server.cpuAvgPct}% /{" "}
-                        <span className="font-semibold text-slate-900">
-                          {server.cpuPeakPct}%
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-slate-700">
-                        {server.ramAvgPct}% /{" "}
-                        <span className="font-semibold text-slate-900">
-                          {server.ramPeakPct}%
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-slate-700">
-                        {server.storageItems.length} mounts
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {saveError && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-              {saveError}
-            </div>
-          )}
-
-          <div className="flex items-center justify-between border-t border-slate-200 pt-4">
-            <button
-              type="button"
-              onClick={() => setStep(2)}
-              disabled={saving}
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Back to Host Picker
-            </button>
-
-            <button
-              type="button"
-              onClick={() => void handleSaveProject()}
-              disabled={saving}
-              className="inline-flex items-center gap-2 rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-teal-800 disabled:opacity-50"
-            >
-              {saving ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Save className="h-4 w-4" />
-              )}
-              {saving
-                ? "Saving..."
-                : mode === "edit"
-                  ? "Save Changes"
-                  : "Create Capacity Plan"}
-            </button>
-          </div>
-        </div>
+        <ServerCriteriaStep
+          mode={mode}
+          servers={servers}
+          policy={{
+            forecastYears: metadata.forecastYears,
+            cpuTargetPct: metadata.cpuTargetPct,
+            ramTargetPct: metadata.ramTargetPct,
+            storageTargetPct: metadata.storageTargetPct,
+          }}
+          dataSource={dataSource}
+          fallbackReason={fallbackReason}
+          saving={saving}
+          saveError={saveError}
+          onChangeServers={setServers}
+          onBack={() => setStep(2)}
+          onSave={() => void handleSaveProject()}
+        />
       )}
     </div>
   );
